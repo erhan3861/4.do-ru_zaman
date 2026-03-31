@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zamanlama Merkezi</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Inter:wght@400;600;800&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #020617;
+            color: #f8fafc;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar */
+        .navbar {
+            height: 60px; background: rgba(15, 23, 42, 0.9); border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+            display: flex; justify-content: space-between; align-items: center; padding: 0 2rem;
+            z-index: 50;
+        }
+        .navbar h1 { font-size: 1.2rem; font-family: 'Chakra Petch', sans-serif; color: #38bdf8; letter-spacing: 1px; }
+        .nav-right { display: flex; align-items: center; gap: 1rem; }
+        .day-display { font-size: 1.5rem; font-weight: 800; color: #fbbf24; margin-right: 1rem; }
+
+        .fs-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); color: #cbd5e1;
+            padding: 0.5rem 1rem; border-radius: 8px; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 0.9rem;
+            transition: all 0.3s; display: flex; align-items: center;
+        }
+        .fs-btn:hover { background: rgba(56, 189, 248, 0.1); border-color: #38bdf8; color: #38bdf8; }
+
+        /* Yardım Butonu (?) */
+        .help-btn {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.2); color: #cbd5e1;
+            width: 36px; height: 36px; border-radius: 50%; cursor: pointer; font-family: 'Inter', sans-serif; font-size: 1.1rem; font-weight: 800;
+            transition: all 0.3s; display: flex; align-items: center; justify-content: center;
+        }
+        .help-btn:hover { background: rgba(56, 189, 248, 0.1); border-color: #38bdf8; color: #38bdf8; }
+
+        /* Main Grid */
+        .dashboard {
+            flex: 1; display: grid; grid-template-columns: 300px 1fr 320px; gap: 1rem; padding: 1rem;
+        }
+
+        /* --- SOL PANEL: METEOROLOJİ & SAAT --- */
+        .panel { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; z-index: 10; }
+        .panel-title { font-size: 0.9rem; text-transform: uppercase; color: #94a3b8; letter-spacing: 1px; }
+
+        .time-display { font-size: 3.5rem; font-family: 'Chakra Petch', sans-serif; font-weight: 800; color: #fff; text-align: center; text-shadow: 0 0 15px rgba(56, 189, 248, 0.5); }
+        
+        .slider-container { margin: 1rem 0; }
+        input[type=range] { -webkit-appearance: none; width: 100%; background: transparent; }
+        input[type=range]::-webkit-slider-runnable-track { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px; cursor: pointer; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; height: 24px; width: 24px; border-radius: 50%; background: #38bdf8; cursor: pointer; margin-top: -8px; border: 3px solid #0f172a; box-shadow: 0 0 10px #38bdf8; }
+
+        .weather-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        .weather-box { background: #0f172a; border: 1px solid #1e293b; border-radius: 10px; padding: 1rem; text-align: center; }
+        .w-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .w-val { font-size: 1.5rem; font-weight: 700; font-family: 'Chakra Petch', sans-serif; }
+        .w-label { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; }
+
+        .evap-warning { background: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; padding: 1rem; border-radius: 8px; font-size: 0.9rem; margin-top: auto; transition: all 0.3s; }
+        .evap-val { font-size: 1.8rem; font-weight: 800; color: #ef4444; }
+
+        /* --- ORTA PANEL: GÖRSEL TARLA --- */
+        .field-container { position: relative; background: #2d1b11; border-radius: 16px; border: 4px solid #1a0f0a; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+        
+        .sky { position: absolute; top: 0; left: 0; width: 100%; height: 70%; background: linear-gradient(to bottom, #1e1b4b, #0f172a); z-index: 1; transition: background 0.5s ease; }
+        .sun-moon { position: absolute; width: 60px; height: 60px; border-radius: 50%; z-index: 2; transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1); left: 50%; transform: translateX(-50%); bottom: -60px; }
+        
+        .soil-visual { position: absolute; bottom: 0; left: 0; width: 100%; height: 30%; background: #4a3020; z-index: 5; border-top: 5px solid #3f2a20; }
+        .soil-moisture-bg { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; background: rgba(56, 189, 248, 0.3); transform-origin: bottom; transform: scaleY(0.5); transition: transform 1s ease; }
+        
+        .plant { position: absolute; bottom: 30%; left: 50%; transform: translateX(-50%); font-size: 8rem; z-index: 6; transition: all 1s ease; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.5)); }
+
+        .water-anim { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); width: 100px; height: 100px; background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" opacity="0.8"><circle cx="10" cy="10" r="3" fill="%2338bdf8"/></svg>'); opacity: 0; z-index: 7; pointer-events: none; }
+        @keyframes pour { 0% { opacity: 1; background-position: 0 0; } 100% { opacity: 0; background-position: 0 100px; } }
+
+        /* --- SAĞ PANEL: KONTROLLER --- */
+        .gauge-container { display: flex; flex-direction: column; gap: 0.5rem; }
+        .gauge-label { display: flex; justify-content: space-between; font-weight: 600; font-size: 1rem; }
+        .bar-bg { width: 100%; height: 16px; background: #0f172a; border-radius: 8px; overflow: hidden; border: 1px solid #334155; }
+        .bar-fill { height: 100%; transition: width 0.5s ease, background-color 0.5s ease; }
+        #resFill { width: 100%; background: #38bdf8; }
+        #healthFill { width: 100%; background: #10b981; }
+
+        .action-btn { width: 100%; padding: 1.2rem; background: linear-gradient(135deg, #0ea5e9, #2563eb); border: none; border-radius: 12px; color: white; font-size: 1.1rem; font-weight: 800; cursor: pointer; box-shadow: 0 10px 20px rgba(14, 165, 233, 0.2); transition: transform 0.2s; }
+        .action-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 25px rgba(14, 165, 233, 0.4); }
+        .action-btn:disabled { background: #475569; box-shadow: none; cursor: not-allowed; opacity: 0.5; transform: none; }
+
+        .next-btn { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 10px 20px rgba(16, 185, 129, 0.2); margin-top: 0.5rem; }
+        .next-btn:hover:not(:disabled) { box-shadow: 0 12px 25px rgba(16, 185, 129, 0.4); }
+
+        .terminal { flex: 1; background: #020617; border-radius: 10px; border: 1px solid #1e293b; padding: 1rem; overflow-y: auto; font-family: 'Chakra Petch', monospace; font-size: 0.85rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 0.5rem; }
+        .log-entry { padding-left: 10px; border-left: 2px solid #334155; }
+        .log-entry.warn { border-color: #ef4444; color: #fca5a5; }
+        .log-entry.good { border-color: #10b981; color: #6ee7b7; }
+
+        /* Modals (Popup) */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 100; opacity: 0; visibility: hidden; transition: 0.3s; }
+        .modal.show { opacity: 1; visibility: visible; }
+        .modal-content { background: #0f172a; border: 2px solid #1e293b; padding: 3rem; border-radius: 20px; text-align: center; max-width: 450px; position: relative; }
+        .pwd-box { background: rgba(255, 255, 255, 0.05); border: 1px dashed #475569; padding: 1rem; font-size: 2rem; letter-spacing: 4px; color: #f8fafc; font-weight: 800; margin: 1.5rem 0; cursor: pointer; transition: 0.2s; }
+        .pwd-box:hover { border-color: #f8fafc; background: rgba(255, 255, 255, 0.1); }
+
+        /* Nasıl Oynanır (Tutorial) Özel Stilleri */
+        .close-btn { position: absolute; top: 15px; right: 20px; background: transparent; border: none; color: #94a3b8; font-size: 1.8rem; cursor: pointer; transition: 0.2s; }
+        .close-btn:hover { color: #ef4444; transform: scale(1.1); }
+        
+        .slider-wrapper { position: relative; width: 100%; margin-top: 1.5rem; }
+        .slide-arrow {
+            position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.1);
+            border: none; color: #f8fafc; font-size: 1.5rem; width: 40px; height: 40px; border-radius: 50%;
+            cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; transition: 0.3s;
+        }
+        .slide-arrow:hover { background: #38bdf8; color: #020617; }
+        .slide-arrow.left { left: -20px; }
+        .slide-arrow.right { right: -20px; }
+
+        .tutorial-slider {
+            display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE/Edge */
+            gap: 1rem; padding-bottom: 1rem; border-radius: 12px;
+        }
+        .tutorial-slider::-webkit-scrollbar { display: none; /* Chrome/Safari */ }
+        
+        .tut-slide {
+            min-width: 100%; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(255,255,255,0.03); padding: 2rem 1.5rem; border-radius: 12px; border: 1px solid rgba(255,255,255,0.05);
+        }
+        .tut-slide h3 { color: #f8fafc; margin: 1rem 0 0.5rem; font-size: 1.2rem; }
+        .tut-slide p { color: #cbd5e1; font-size: 0.95rem; line-height: 1.5; margin: 0; }
+
+        .tut-dots { display: flex; justify-content: center; gap: 8px; margin-top: 10px; }
+        .dot { width: 8px; height: 8px; background: #334155; border-radius: 50%; transition: 0.3s; }
+        .dot.active { background: #38bdf8; width: 16px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <h1>METEOROLOJİ & SULAMA</h1>
+    <div class="nav-right">
+        <div class="day-display">Gün <span id="valDay">1</span> / 3</div>
+        <button class="help-btn" onclick="openTutorial()" title="Nasıl Oynanır?">?</button>
+        <button id="fsBtn" class="fs-btn" onclick="toggleFS()">⛶ Tam Ekran</button>
+    </div>
+</div>
+
+<div class="dashboard">
+    
+    <div class="panel">
+        <h2 class="panel-title">Zaman ve Hava Durumu</h2>
+        
+        <div class="time-display" id="timeDisplay">12:00</div>
+        
+        <div class="slider-container">
+            <input type="range" id="timeSlider" min="0" max="23" value="12" oninput="updateTime()">
+        </div>
+
+        <div class="weather-grid">
+            <div class="weather-box">
+                <div class="w-icon">🌡️</div>
+                <div class="w-val" id="valTemp">32°C</div>
+                <div class="w-label">Sıcaklık</div>
+            </div>
+            <div class="weather-box">
+                <div class="w-icon">💨</div>
+                <div class="w-val" id="valWind">18 km/h</div>
+                <div class="w-label">Rüzgar</div>
+            </div>
+        </div>
+
+        <div class="evap-warning" id="evapBox">
+            <div class="w-label">Güncel Buharlaşma Kaybı</div>
+            <div class="evap-val">%<span id="valEvap">75</span></div>
+            <div style="font-size:0.75rem; color:#f8fafc; margin-top:5px;" id="evapDesc">Sıcaklık ve rüzgar suyu anında havaya karıştırır.</div>
+        </div>
+    </div>
+
+    <div class="field-container">
+        <div class="sky" id="skyBg"></div>
+        <div class="sun-moon" id="celestial"></div>
+        
+        <div class="water-anim" id="waterRain"></div>
+        <div class="plant" id="plantSprite">🌿</div>
+        
+        <div class="soil-visual">
+            <div class="soil-moisture-bg" id="soilVisual"></div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2 class="panel-title">Sistem Durumu</h2>
+
+        <div class="gauge-container">
+            <div class="gauge-label"><span>Ana Su Deposu</span> <span id="valRes">500 L</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="resFill"></div></div>
+        </div>
+
+        <div class="gauge-container">
+            <div class="gauge-label"><span>Toprak Nemi</span> <span id="valMoist">%50</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="moistFill" style="background:#0ea5e9; width:50%;"></div></div>
+        </div>
+
+        <div class="gauge-container" style="margin-bottom: 1rem;">
+            <div class="gauge-label"><span>Bitki Sağlığı</span> <span id="valHealth">%100</span></div>
+            <div class="bar-bg"><div class="bar-fill" id="healthFill"></div></div>
+        </div>
+
+        <button class="action-btn" id="btnWater" onclick="waterPlant()">Sistemi Çalıştır (-100 L)</button>
+        <button class="action-btn next-btn" id="btnNext" onclick="endDay()">Günü Tamamla</button>
+
+        <h2 class="panel-title" style="margin-top: 0.5rem;">İşlem Kayıtları</h2>
+        <div class="terminal" id="logTerminal">
+            <div class="log-entry">> Sistem hazır. Toprak nemini %30'un altına düşürme.</div>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal show" id="tutorialModal">
+    <div class="modal-content" style="padding: 2rem;">
+        <button class="close-btn" onclick="closeTutorial()">✖</button>
+        <h2 style="color: #38bdf8; font-family: 'Chakra Petch', sans-serif;">Nasıl Oynanır?</h2>
+        
+        <div class="slider-wrapper">
+            <button class="slide-arrow left" onclick="moveTutorial(-1)">&#10094;</button>
+            <div class="tutorial-slider" id="tutSlider">
+                <div class="tut-slide">
+                    <div style="font-size: 3rem;">⏱️</div>
+                    <h3>Saati Değiştir</h3>
+                    <p>Ekrandaki çubuğu kaydırarak günün saatini değiştir. Her saatin sıcaklık ve rüzgar durumu farklıdır.</p>
+                </div>
+                <div class="tut-slide">
+                    <div style="font-size: 3rem;">☀️</div>
+                    <h3>Buharlaşmaya Dikkat</h3>
+                    <p>Öğlen saatlerinde güneş suyu anında buharlaştırır. Suyu kaybetmemek için serin saatleri (gece/sabah) bul.</p>
+                </div>
+                <div class="tut-slide">
+                    <div style="font-size: 3rem;">🌱</div>
+                    <h3>Hedef: Hayatta Kal</h3>
+                    <p>Toprak nemini koru ve kısıtlı deponu akıllıca kullan. 3 gün boyunca bitkiyi yaşatıp şifreyi kazan.</p>
+                </div>
+            </div>
+            <button class="slide-arrow right" onclick="moveTutorial(1)">&#10095;</button>
+        </div>
+        
+        <div class="tut-dots">
+            <span class="dot active"></span>
+            <span class="dot"></span>
+            <span class="dot"></span>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="resultModal">
+    <div class="modal-content" id="modalBox">
+        <div id="resIcon" style="font-size: 4rem; margin-bottom: 1rem;"></div>
+        <h2 id="resTitle" style="color: white; margin-bottom: 1rem;">-</h2>
+        <p id="resDesc" style="color: #cbd5e1; margin-bottom: 1.5rem; line-height: 1.6;"></p>
+        
+        <div id="pwdSection" style="display:none;">
+            <div class="pwd-box" onclick="navigator.clipboard.writeText('zaman'); alert('Kopyalandı');">zaman</div>
+        </div>
+
+        <button class="action-btn" onclick="location.reload()" id="resBtn">Tekrar Dene</button>
+    </div>
+</div>
+
+<script>
+    // Tam Ekran Kontrolü
+    function toggleFS() {
+        const btn = document.getElementById('fsBtn');
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(()=>{});
+            btn.innerHTML = "✖ Çıkış";
+        } else {
+            if (document.exitFullscreen) { document.exitFullscreen(); btn.innerHTML = "⛶ Tam Ekran"; }
+        }
+    }
+    document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) document.getElementById('fsBtn').innerHTML = "⛶ Tam Ekran";
+    });
+
+    // Tutorial Kontrolü (Nasıl Oynanır?)
+    function closeTutorial() {
+        document.getElementById('tutorialModal').classList.remove('show');
+    }
+    function openTutorial() {
+        document.getElementById('tutorialModal').classList.add('show');
+    }
+    
+    const tutSlider = document.getElementById('tutSlider');
+    const dots = document.querySelectorAll('.dot');
+    
+    function moveTutorial(dir) {
+        const slideWidth = tutSlider.clientWidth;
+        tutSlider.scrollBy({ left: dir * slideWidth, behavior: 'smooth' });
+    }
+
+    tutSlider.addEventListener('scroll', () => {
+        let index = Math.round(tutSlider.scrollLeft / tutSlider.clientWidth);
+        dots.forEach(d => d.classList.remove('active'));
+        if(dots[index]) dots[index].classList.add('active');
+    });
+
+    // Saat Bazlı Meteoroloji Verileri (0-23)
+    const weatherData = [
+        { temp: 14, wind: 5, evap: 5, sky: 'linear-gradient(to bottom, #020617, #0f172a)', cel: '#e2e8f0', cY: '20%' }, // 0
+        { temp: 13, wind: 4, evap: 5, sky: 'linear-gradient(to bottom, #020617, #0f172a)', cel: '#e2e8f0', cY: '15%' }, // 1
+        { temp: 12, wind: 4, evap: 5, sky: 'linear-gradient(to bottom, #020617, #0f172a)', cel: '#e2e8f0', cY: '10%' }, // 2
+        { temp: 12, wind: 5, evap: 5, sky: 'linear-gradient(to bottom, #020617, #0f172a)', cel: '#e2e8f0', cY: '15%' }, // 3
+        { temp: 13, wind: 6, evap: 5, sky: 'linear-gradient(to bottom, #0f172a, #1e1b4b)', cel: '#e2e8f0', cY: '30%' }, // 4
+        { temp: 15, wind: 8, evap: 10, sky: 'linear-gradient(to bottom, #1e1b4b, #4c1d95)', cel: '#fde047', cY: '80%' }, // 5 (Gün doğumu)
+        { temp: 18, wind: 10, evap: 15, sky: 'linear-gradient(to bottom, #4c1d95, #b91c1c)', cel: '#facc15', cY: '60%' }, // 6
+        { temp: 22, wind: 12, evap: 25, sky: 'linear-gradient(to bottom, #b91c1c, #ea580c)', cel: '#facc15', cY: '40%' }, // 7
+        { temp: 25, wind: 15, evap: 35, sky: 'linear-gradient(to bottom, #ea580c, #0284c7)', cel: '#facc15', cY: '20%' }, // 8
+        { temp: 28, wind: 18, evap: 45, sky: 'linear-gradient(to bottom, #0284c7, #0ea5e9)', cel: '#fef08a', cY: '10%' }, // 9
+        { temp: 30, wind: 20, evap: 55, sky: 'linear-gradient(to bottom, #0ea5e9, #38bdf8)', cel: '#fef08a', cY: '5%' }, // 10
+        { temp: 32, wind: 22, evap: 65, sky: 'linear-gradient(to bottom, #0ea5e9, #38bdf8)', cel: '#fff', cY: '2%' }, // 11
+        { temp: 34, wind: 25, evap: 75, sky: 'linear-gradient(to bottom, #0ea5e9, #7dd3fc)', cel: '#fff', cY: '0%' }, // 12 (Öğle)
+        { temp: 35, wind: 24, evap: 80, sky: 'linear-gradient(to bottom, #0ea5e9, #7dd3fc)', cel: '#fff', cY: '2%' }, // 13
+        { temp: 34, wind: 22, evap: 75, sky: 'linear-gradient(to bottom, #0ea5e9, #38bdf8)', cel: '#fff', cY: '5%' }, // 14
+        { temp: 32, wind: 20, evap: 60, sky: 'linear-gradient(to bottom, #0ea5e9, #38bdf8)', cel: '#fef08a', cY: '10%' }, // 15
+        { temp: 29, wind: 18, evap: 45, sky: 'linear-gradient(to bottom, #0284c7, #0ea5e9)', cel: '#facc15', cY: '20%' }, // 16
+        { temp: 26, wind: 15, evap: 30, sky: 'linear-gradient(to bottom, #ea580c, #0284c7)', cel: '#facc15', cY: '40%' }, // 17
+        { temp: 23, wind: 12, evap: 20, sky: 'linear-gradient(to bottom, #b91c1c, #ea580c)', cel: '#facc15', cY: '60%' }, // 18
+        { temp: 20, wind: 10, evap: 15, sky: 'linear-gradient(to bottom, #4c1d95, #b91c1c)', cel: '#facc15', cY: '80%' }, // 19 (Gün batımı)
+        { temp: 18, wind: 8, evap: 10, sky: 'linear-gradient(to bottom, #1e1b4b, #4c1d95)', cel: '#e2e8f0', cY: '80%' }, // 20 (Gece başlar)
+        { temp: 16, wind: 7, evap: 5, sky: 'linear-gradient(to bottom, #0f172a, #1e1b4b)', cel: '#e2e8f0', cY: '50%' }, // 21
+        { temp: 15, wind: 6, evap: 5, sky: 'linear-gradient(to bottom, #020617, #0f172a)', cel: '#e2e8f0', cY: '30%' }, // 22
+        { temp: 14, wind: 5, evap: 5, sky: 'linear-gradient(to bottom, #020617, #0f172a)', cel: '#e2e8f0', cY: '25%' }  // 23
+    ];
+
+    let state = {
+        day: 1, maxDay: 3,
+        reservoir: 500, soilMoisture: 50, plantHealth: 100,
+        hour: 12, hasWateredToday: false
+    };
+
+    function logTerminal(text, type = '') {
+        const term = document.getElementById('logTerminal');
+        const entry = document.createElement('div');
+        entry.className = `log-entry ${type}`;
+        entry.innerText = `> ${text}`;
+        term.prepend(entry);
+    }
+
+    function updateTime() {
+        state.hour = parseInt(document.getElementById('timeSlider').value);
+        let hrStr = state.hour < 10 ? '0'+state.hour : state.hour;
+        document.getElementById('timeDisplay').innerText = hrStr + ':00';
+
+        const wd = weatherData[state.hour];
+        document.getElementById('valTemp').innerText = wd.temp + '°C';
+        document.getElementById('valWind').innerText = wd.wind + ' km/h';
+        document.getElementById('valEvap').innerText = wd.evap;
+
+        const eBox = document.getElementById('evapBox');
+        if(wd.evap > 50) {
+            eBox.style.borderColor = '#ef4444'; eBox.style.background = 'rgba(239,68,68,0.1)';
+            document.querySelector('.evap-val').style.color = '#ef4444';
+            document.getElementById('evapDesc').innerText = "Kritik buharlaşma! Su toprağa inmeden uçar.";
+        } else if(wd.evap > 20) {
+            eBox.style.borderColor = '#fbbf24'; eBox.style.background = 'rgba(251,191,36,0.1)';
+            document.querySelector('.evap-val').style.color = '#fbbf24';
+            document.getElementById('evapDesc').innerText = "Kısmi kayıp. Sulama için ideal değil.";
+        } else {
+            eBox.style.borderColor = '#10b981'; eBox.style.background = 'rgba(16,185,129,0.1)';
+            document.querySelector('.evap-val').style.color = '#10b981';
+            document.getElementById('evapDesc').innerText = "Mükemmel! Su kaybı minimum seviyede.";
+        }
+
+        document.getElementById('skyBg').style.background = wd.sky;
+        const cel = document.getElementById('celestial');
+        cel.style.background = wd.cel;
+        cel.style.boxShadow = `0 0 30px ${wd.cel}`;
+        cel.style.top = wd.cY;
+    }
+
+    function updateGauges() {
+        document.getElementById('valRes').innerText = state.reservoir + ' L';
+        document.getElementById('resFill').style.width = (state.reservoir/500)*100 + '%';
+        
+        document.getElementById('valMoist').innerText = '%' + Math.floor(state.soilMoisture);
+        document.getElementById('moistFill').style.width = state.soilMoisture + '%';
+        document.getElementById('soilVisual').style.transform = `scaleY(${state.soilMoisture/100})`;
+
+        document.getElementById('valHealth').innerText = '%' + state.plantHealth;
+        const hFill = document.getElementById('healthFill');
+        hFill.style.width = state.plantHealth + '%';
+        hFill.style.backgroundColor = state.plantHealth < 40 ? '#ef4444' : '#10b981';
+
+        const plant = document.getElementById('plantSprite');
+        if(state.plantHealth < 30) { plant.innerText = '🥀'; plant.style.transform = 'translateX(-50%) scale(0.6)'; plant.style.filter = 'sepia(1)'; }
+        else if(state.plantHealth < 70) { plant.innerText = '🌿'; plant.style.transform = 'translateX(-50%) scale(0.8)'; plant.style.filter = 'none'; }
+        else { plant.innerText = '🌾'; plant.style.transform = 'translateX(-50%) scale(1.1)'; plant.style.filter = 'none'; }
+    }
+
+    function waterPlant() {
+        if (state.reservoir < 100) return;
+        
+        const evap = weatherData[state.hour].evap;
+        const loss = 100 * (evap / 100);
+        const gained = 100 - loss;
+
+        state.reservoir -= 100;
+        state.soilMoisture = Math.min(100, state.soilMoisture + gained);
+        
+        const anim = document.getElementById('waterRain');
+        anim.style.animation = 'pour 1s ease';
+        setTimeout(() => anim.style.animation = 'none', 1000);
+
+        if (evap > 50) logTerminal(`Saat ${state.hour}:00. %${evap} buharlaşma! Toprağa sadece ${gained}L indi.`, 'warn');
+        else logTerminal(`Saat ${state.hour}:00. Verimli sulama. Toprağa ${gained}L su ulaştı.`, 'good');
+
+        updateGauges();
+    }
+
+    function endDay() {
+        document.getElementById('btnNext').disabled = true;
+        document.getElementById('btnWater').disabled = true;
+
+        state.soilMoisture -= 40;
+        
+        if (state.soilMoisture < 0) {
+            state.plantHealth -= 40;
+            state.soilMoisture = 0;
+            logTerminal(`Gün ${state.day} Bitti: Toprak tamamen kurudu. Bitki hasar aldı!`, 'warn');
+        } else if (state.soilMoisture > 30) {
+            state.plantHealth = Math.min(100, state.plantHealth + 20);
+            logTerminal(`Gün ${state.day} Bitti: Nem yeterli, bitki sağlıklı büyüyor.`);
+        } else {
+            logTerminal(`Gün ${state.day} Bitti: Toprak nemi kritik seviyede.`);
+        }
+
+        updateGauges();
+
+        setTimeout(() => {
+            if (state.plantHealth <= 0 || (state.reservoir === 0 && state.soilMoisture === 0)) {
+                endGame(false, "Sistem Çöktü!", "Bitki kurudu veya su tamamen tükendi. Sulama saatlerini yanlış seçtiğin için suyu buharlaşmaya kurban ettin.");
+                return;
+            }
+
+            if (state.day === state.maxDay) {
+                endGame(true, "Mükemmel Zamanlama!", "Sıcaklık ve rüzgarı doğru analiz ederek suyu gece veya sabah erken saatlerde verdin. İsrafı önledin. ŞİFREYİ KAZANDIN!");
+                return;
+            }
+
+            state.day++;
+            document.getElementById('valDay').innerText = state.day;
+            document.getElementById('btnNext').disabled = false;
+            document.getElementById('btnWater').disabled = false;
+            
+            document.getElementById('timeSlider').value = 6;
+            updateTime();
+            
+        }, 1500);
+    }
+
+    function endGame(isWin, title, desc) {
+        const m = document.getElementById('resultModal');
+        const mBox = document.getElementById('modalBox');
+        
+        document.getElementById('resIcon').innerText = isWin ? '🏆' : '🥀';
+        document.getElementById('resTitle').innerText = title;
+        document.getElementById('resDesc').innerText = desc;
+        
+        if (isWin) {
+            mBox.style.borderColor = '#10b981';
+            document.getElementById('pwdSection').style.display = 'block';
+            document.getElementById('resBtn').style.display = 'none';
+        } else {
+            mBox.style.borderColor = '#ef4444';
+        }
+        
+        m.classList.add('show');
+    }
+
+    updateTime();
+    updateGauges();
+</script>
+
+</body>
+</html>
